@@ -50,3 +50,5 @@ logs/
 # ── Misc ──
 *.bak
 *.tmp
+
+docs/
