@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="MedQA — Evidence-based medical Q&A powered by PubMed and Europe PMC. Get clinically accurate, citation-backed answers." />
+  <meta name="theme-color" content="#0f172a" />
+  <title>MedQA — Evidence-based Medical Q&amp;A</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Ambient background blobs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="container">
+
+    <!-- Header / Brand -->
+    <header id="app-header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="10" fill="url(#logo-grad)"/>
+            <path d="M11 14h14M18 11v14M13 22l5-5 5 5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="logo-grad" x1="0" y1="0" x2="36" y2="36">
+                <stop stop-color="#6366f1"/>
+                <stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>MedQA</h1>
+          <p class="tagline">Evidence-based answers from PubMed &amp; Europe PMC</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Query form -->
+    <form id="query-form" autocomplete="off">
+      <div class="form-inner">
+        <textarea
+          id="query-input"
+          placeholder="Ask a clinical question, e.g. 'What is the first-line treatment for community-acquired pneumonia in adults?'"
+          rows="3"
+          maxlength="500"
+          required
+        ></textarea>
+        <div class="form-row">
+          <span id="char-count" class="char-count">0 / 500</span>
+          <div class="submit-group">
+            <kbd class="shortcut-hint" aria-label="Keyboard shortcut: Ctrl + Enter">Ctrl ↵</kbd>
+            <button type="submit" id="submit-btn">
+              <span class="btn-label">Get Answer</span>
+              <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <!-- Loading -->
+    <section id="loading" class="hidden card" aria-live="polite">
+      <div class="loading-inner">
+        <div class="pulse-ring"></div>
+        <div class="loading-status" id="loading-status">Searching trusted sources…</div>
+        <div class="loading-substatus" id="loading-substatus">This usually takes 5–15 seconds</div>
+        <div class="loading-progress">
+          <div class="loading-progress-bar" id="loading-progress-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clarify -->
+    <section id="clarify" class="hidden">
+      <div class="clarify-card card">
+        <div class="clarify-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <p class="clarify-prompt" id="clarify-prompt"></p>
+        <div class="clarify-options" id="clarify-options"></div>
+        <button id="clarify-skip" class="clarify-skip-btn">Skip — answer with current query</button>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <section id="error" class="hidden" role="alert">
+      <div class="error-inner">
+        <svg class="error-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        <span id="error-message"></span>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="result" class="hidden">
+      <!-- Abstention banner -->
+      <div id="abstain-banner" class="abstain-banner hidden">
+        <div class="abstain-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div>
+          <strong>Insufficient evidence in trusted sources.</strong>
+          <p id="abstain-reason"></p>
+        </div>
+      </div>
+
+      <!-- Reformulations -->
+      <div id="reformulations-section" class="hidden">
+        <h2><span class="section-icon">↻</span> Try a different phrasing</h2>
+        <div id="reformulations-list" class="reformulations"></div>
+      </div>
+
+      <!-- Source diversity summary (above answer, hidden by default) -->
+      <div id="source-diversity" class="source-diversity hidden"></div>
+
+      <!-- Answer -->
+      <article id="answer-text" class="answer card"></article>
+
+      <!-- Conflicts (between answer and citations) -->
+      <details id="conflicts-section" class="conflicts-section hidden">
+        <summary class="conflicts-summary">
+          <span class="conflicts-icon">&#9888;</span>
+          <span id="conflicts-heading">Source disagreement detected</span>
+          <span class="conflicts-chevron">&#9656;</span>
+        </summary>
+        <div id="conflicts-list" class="conflicts-list"></div>
+      </details>
+
+      <!-- Citations -->
+      <div id="citations-section" class="hidden">
+        <h2><span class="section-icon">&#9656;</span> Sources</h2>
+        <ol id="citations-list" class="citations"></ol>
+      </div>
+
+      <!-- Follow-ups -->
+      <div id="followups-section" class="hidden">
+        <h2><span class="section-icon">→</span> Continue investigating</h2>
+        <div id="followups-list" class="followups"></div>
+      </div>
+
+      <!-- Diagnostics -->
+      <details id="diagnostics" class="diagnostics">
+        <summary>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          System diagnostics
+        </summary>
+        <dl id="diagnostics-content"></dl>
+      </details>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p class="footer-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;opacity:0.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Decision support only. Always verify with primary sources before making clinical decisions.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Scroll-to-top -->
+  <button id="scroll-top" class="scroll-top-btn hidden" aria-label="Scroll to top">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>
